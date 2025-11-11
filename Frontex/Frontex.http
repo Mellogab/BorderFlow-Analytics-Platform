@@ -1,0 +1,6 @@
+@Frontex_HostAddress = http://localhost:5220
+
+GET {{Frontex_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
