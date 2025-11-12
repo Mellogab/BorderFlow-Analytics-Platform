@@ -60,6 +60,56 @@ public class JobMappingsTests
         result.CountryKey.Should().Be(record.CountryKey);
         result.CountryName.Should().Be(record.CountryName);
         result.CountryCode.Should().Be(record.CountryCode);
+        result.IsSchengenArea.Should().BeTrue(); // Portugal is in Schengen Area
+    }
+
+    [Fact]
+    public void ToCountryDimension_WithSchengenCountry_ShouldSetIsSchengenAreaTrue()
+    {
+        // Arrange
+        var record = CreateSampleRecord();
+        record.CountryCode = "FRA"; // France is in Schengen
+
+        // Act
+        var result = record.ToCountryDimension();
+
+        // Assert
+        result.IsSchengenArea.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ToCountryDimension_WithNonSchengenCountry_ShouldSetIsSchengenAreaFalse()
+    {
+        // Arrange
+        var record = CreateSampleRecord();
+        record.CountryCode = "USA"; // USA is not in Schengen
+
+        // Act
+        var result = record.ToCountryDimension();
+
+        // Assert
+        result.IsSchengenArea.Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsSchengenCountry_WithSchengenCountries_ShouldReturnTrue()
+    {
+        // Assert
+        JobMappings.IsSchengenCountry("PRT").Should().BeTrue(); // Portugal
+        JobMappings.IsSchengenCountry("ESP").Should().BeTrue(); // Spain
+        JobMappings.IsSchengenCountry("FRA").Should().BeTrue(); // France
+        JobMappings.IsSchengenCountry("DEU").Should().BeTrue(); // Germany
+        JobMappings.IsSchengenCountry("ITA").Should().BeTrue(); // Italy
+    }
+
+    [Fact]
+    public void IsSchengenCountry_WithNonSchengenCountries_ShouldReturnFalse()
+    {
+        // Assert
+        JobMappings.IsSchengenCountry("USA").Should().BeFalse(); // USA
+        JobMappings.IsSchengenCountry("GBR").Should().BeFalse(); // UK (post-Brexit)
+        JobMappings.IsSchengenCountry("BRA").Should().BeFalse(); // Brazil
+        JobMappings.IsSchengenCountry("JPN").Should().BeFalse(); // Japan
     }
 
     [Fact]

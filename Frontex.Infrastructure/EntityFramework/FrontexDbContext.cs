@@ -16,7 +16,6 @@ namespace Frontex.Infrastructure.EntityFramework
         {
             base.OnModelCreating(modelBuilder);
 
-            // Configure Dimension Primary Keys (Surrogate Keys)
             modelBuilder.Entity<PassengerDimension>()
                 .HasKey(p => p.PassengerId);
 
@@ -32,14 +31,12 @@ namespace Frontex.Infrastructure.EntityFramework
             modelBuilder.Entity<EventTypeDimension>()
                 .HasKey(e => e.EventTypeId);
 
-            // Configure Fact Table Primary Key
             modelBuilder.Entity<FactBorderActivity>()
                 .HasKey(f => f.ActivityId);
 
-            // Configure Business Keys as Unique (optional but recommended)
             modelBuilder.Entity<PassengerDimension>()
                 .HasIndex(p => p.PassportId)
-                .IsUnique(false); // Passengers can have multiple records if needed
+                .IsUnique(false);
 
             modelBuilder.Entity<CountryDimension>()
                 .HasIndex(c => c.CountryKey)
@@ -53,10 +50,9 @@ namespace Frontex.Infrastructure.EntityFramework
                 .HasIndex(e => e.EventTypeKey)
                 .IsUnique();
 
-            // Configure Fact Table Relationships
             modelBuilder.Entity<FactBorderActivity>()
                 .HasOne(f => f.Passenger)
-                .WithMany() // No inverse navigation to avoid circular references
+                .WithMany()
                 .HasForeignKey(f => f.PassengerId)
                 .OnDelete(DeleteBehavior.Restrict);
 

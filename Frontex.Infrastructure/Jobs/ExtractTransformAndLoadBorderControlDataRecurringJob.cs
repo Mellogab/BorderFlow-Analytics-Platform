@@ -123,7 +123,7 @@ public class ExtractTransformAndLoadBorderControlDataRecurringJob(
                     }
                 }
 
-                // Save new dimensions to get auto-generated IDs
+                // Save new dimensions
                 await dbContext.SaveChangesAsync();
                 logger.LogInformation("Created {PassengerCount} passengers, {CountryCount} countries, {CheckpointCount} checkpoints, {EventTypeCount} event types",
                     newPassengers.Count, newCountries.Count, newCheckpoints.Count, newEventTypes.Count);
@@ -175,11 +175,9 @@ public class ExtractTransformAndLoadBorderControlDataRecurringJob(
     /// <returns>The CSV file content as a string</returns>
     private async Task<string> ReadCsvContentAsync()
     {
-        // Get the application's current directory
         var currentDirectory = Directory.GetCurrentDirectory();
         logger.LogInformation("Application directory: {CurrentDirectory}", currentDirectory);
 
-        // Navigate up one level to reach the solution root directory
         var solutionRootDirectory = Directory.GetParent(currentDirectory)?.FullName
             ?? throw new DirectoryNotFoundException("Could not find parent directory of application");
 

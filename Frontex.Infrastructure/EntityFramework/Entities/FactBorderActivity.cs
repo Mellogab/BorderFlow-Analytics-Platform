@@ -7,16 +7,16 @@ public class FactBorderActivity
 {
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-    public int ActivityId { get; set; } // Auto-increment surrogate key
+    public int ActivityId { get; set; } 
 
-    public int SourceActivityId { get; set; } // Original ActivityId from CSV (for reference)
+    public int SourceActivityId { get; set; } 
 
-    // Foreign Keys using surrogate keys
+
     public int PassengerId { get; set; }
     [ForeignKey(nameof(PassengerId))]
     public PassengerDimension Passenger { get; set; }
 
-    public int DateKey { get; set; } // DateKey remains as natural key
+    public int DateKey { get; set; } 
     [ForeignKey(nameof(DateKey))]
     public DateDimension Date { get; set; }
 

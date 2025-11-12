@@ -1,3 +1,4 @@
+using Frontex.Core.Constants;
 using Frontex.Core.Queries.Risk.Contracts;
 using Frontex.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +17,11 @@ public class GetRiskOverviewQueryHandler(FrontexDbContext dbcontext) : IQueryHan
             .ToListAsync(ct);
 
         var riskEvents = activities
-            .Where(a => a.EventType.EventTypeName.Equals("Risk Event", StringComparison.OrdinalIgnoreCase))
+            .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.RiskEvent, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         var irregularCrossings = activities
-            .Where(a => a.EventType.EventTypeName.Equals("Irregular Crossing", StringComparison.OrdinalIgnoreCase))
+            .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.IrregularCrossing, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         var totalRiskEvents = riskEvents.Sum(a => a.Quantity);
@@ -56,8 +57,8 @@ public class GetRiskOverviewQueryHandler(FrontexDbContext dbcontext) : IQueryHan
 
         // Group by event type (only risk-related events)
         var riskRelatedActivities = activities
-            .Where(a => a.EventType.EventTypeName.Equals("Risk Event", StringComparison.OrdinalIgnoreCase) ||
-                       a.EventType.EventTypeName.Equals("Irregular Crossing", StringComparison.OrdinalIgnoreCase))
+            .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.RiskEvent, StringComparison.OrdinalIgnoreCase) ||
+                       a.EventType.EventTypeName.Equals(EventTypeNames.IrregularCrossing, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         var totalRiskRelated = riskRelatedActivities.Sum(a => a.Quantity);
@@ -81,11 +82,11 @@ public class GetRiskOverviewQueryHandler(FrontexDbContext dbcontext) : IQueryHan
             .Select(g =>
             {
                 var countryRiskEvents = g
-                    .Where(a => a.EventType.EventTypeName.Equals("Risk Event", StringComparison.OrdinalIgnoreCase))
+                    .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.RiskEvent, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity);
 
                 var countryIrregularCrossings = g
-                    .Where(a => a.EventType.EventTypeName.Equals("Irregular Crossing", StringComparison.OrdinalIgnoreCase))
+                    .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.IrregularCrossing, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity);
 
                 var countryTotal = g.Sum(a => a.Quantity);

@@ -28,14 +28,7 @@ public class RiskController(IMediator mediator, ILogger<RiskController> logger) 
     {
         try
         {
-            logger.LogInformation("Processing Risk Overview request");
-
-            var query = new GetRiskOverviewQuery();
-            var result = await mediator.FetchAsync(query, ct);
-
-            logger.LogInformation("Risk Overview request completed successfully. Risk Score: {RiskScore}, Risk Level: {RiskLevel}",
-                result.Summary.RiskScore, result.Summary.RiskLevel);
-
+            var result = await mediator.FetchAsync(new GetRiskOverviewQuery(), ct);
             return Ok(result);
         }
         catch (Exception ex)

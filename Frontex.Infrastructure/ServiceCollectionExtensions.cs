@@ -15,18 +15,14 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Configure EF Core InMemory Database
         services.AddDbContext<FrontexDbContext>(options =>
         {
             options.UseInMemoryDatabase("BorderControlDatabase");
-            // Disable tracking by default for better performance with read-heavy operations
             options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
         });
 
-        //Dependency injection section
         services.AddScoped<IExtractTransformAndLoadBorderControlDataRecurringJob, ExtractTransformAndLoadBorderControlDataRecurringJob>();
 
-        // Hangfire
         services.AddHangfire(config => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
             .UseSimpleAssemblyNameTypeSerializer()

@@ -7,8 +7,8 @@ public class EventTypeDimension
 {
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-    public int EventTypeId { get; set; } // Surrogate key - auto-increment
+    public int EventTypeId { get; set; } 
 
-    public int EventTypeKey { get; set; } // Business key from CSV
+    public int EventTypeKey { get; set; }
     public string EventTypeName { get; set; }
 }

@@ -28,12 +28,7 @@ public class BorderFlowController(IMediator mediator, ILogger<BorderFlowControll
     {
         try
         {
-            logger.LogInformation("Processing Border Flow Overview request");
-
-            var query = new GetBorderFlowOverviewQuery();
-            var result = await mediator.FetchAsync(query, ct);
-
-            logger.LogInformation("Border Flow Overview request completed successfully");
+            var result = await mediator.FetchAsync(new GetBorderFlowOverviewQuery(), ct);
             return Ok(result);
         }
         catch (Exception ex)

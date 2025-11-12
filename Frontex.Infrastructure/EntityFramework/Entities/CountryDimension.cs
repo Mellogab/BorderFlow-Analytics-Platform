@@ -7,9 +7,10 @@ public class CountryDimension
 {
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-    public int CountryId { get; set; } // Surrogate key - auto-increment
+    public int CountryId { get; set; } 
 
-    public int CountryKey { get; set; } // Business key from CSV
+    public int CountryKey { get; set; }
     public string CountryName { get; set; }
     public string CountryCode { get; set; }
+    public bool IsSchengenArea { get; set; }
 }

@@ -5,7 +5,7 @@ namespace Frontex.Infrastructure.EntityFramework.Entities;
 public class DateDimension
 {
     [Key]
-    public int DateKey { get; set; } // YYYYMMDD formato inteiro
+    public int DateKey { get; set; } 
 
     public DateTime Date { get; set; }
     public int Year { get; set; }

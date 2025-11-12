@@ -12,7 +12,6 @@
         public int DateKey { get; set; }
         public DateTime Date { get; set; }
 
-        // Additional date fields from CSV (not used in dimensional model but present in CSV)
         public int Year { get; set; }
         public int Month { get; set; }
         public int Day { get; set; }

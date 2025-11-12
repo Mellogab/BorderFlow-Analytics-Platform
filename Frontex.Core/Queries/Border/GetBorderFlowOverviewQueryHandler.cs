@@ -1,3 +1,4 @@
+using Frontex.Core.Constants;
 using Frontex.Core.Queries.Border.Contracts;
 using Frontex.Infrastructure.EntityFramework;
 using Frontex.Infrastructure.EntityFramework.Entities;
@@ -28,10 +29,10 @@ public class GetBorderFlowOverviewQueryHandler(FrontexDbContext dbcontext) : IQu
         var summary = new BorderFlowSummary
         {
             TotalEntries = activities
-                .Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase))
+                .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase))
                 .Sum(a => a.Quantity),
             TotalExits = activities
-                .Where(a => a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase))
+                .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
                 .Sum(a => a.Quantity),
             TotalIrregularCrossings = irregularCrossings.Count,
             TotalActivities = activities.Sum(a => a.Quantity)
@@ -47,11 +48,10 @@ public class GetBorderFlowOverviewQueryHandler(FrontexDbContext dbcontext) : IQu
                 Month = g.Key.Month,
                 Day = g.Key.Day,
                 DayOfWeek = g.Key.DayOfWeek,
-                Entries = g.Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase))
+                Entries = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                Exits = g.Where(a => a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase))
+                Exits = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                // Count irregularities for this date
                 IrregularCrossings = irregularCrossings.Count(ic => ic.Date.Date == g.Key.Date),
                 TotalActivities = g.Sum(a => a.Quantity)
             })
@@ -65,11 +65,10 @@ public class GetBorderFlowOverviewQueryHandler(FrontexDbContext dbcontext) : IQu
             {
                 CountryName = g.Key.CountryName,
                 CountryCode = g.Key.CountryCode,
-                Entries = g.Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase))
+                Entries = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                Exits = g.Where(a => a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase))
+                Exits = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                // Count irregularities for this country
                 IrregularCrossings = irregularCrossings.Count(ic => ic.CountryId == g.Key.CountryId),
                 TotalActivities = g.Sum(a => a.Quantity)
             })
@@ -84,11 +83,10 @@ public class GetBorderFlowOverviewQueryHandler(FrontexDbContext dbcontext) : IQu
                 CheckpointName = g.Key.CheckpointName,
                 Latitude = g.Key.Latitude,
                 Longitude = g.Key.Longitude,
-                Entries = g.Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase))
+                Entries = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                Exits = g.Where(a => a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase))
+                Exits = g.Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
                     .Sum(a => a.Quantity),
-                // Count irregularities for this checkpoint
                 IrregularCrossings = irregularCrossings.Count(ic => ic.CheckpointId == g.Key.CheckpointId),
                 TotalActivities = g.Sum(a => a.Quantity)
             })
@@ -107,55 +105,62 @@ public class GetBorderFlowOverviewQueryHandler(FrontexDbContext dbcontext) : IQu
     /// <summary>
     /// Calculates irregular crossings based on Entry/Exit patterns
     /// An irregular crossing is identified when:
-    /// - A passenger has an Entry to a country without a corresponding Exit
-    /// - A passenger has an Exit from a country without a corresponding Entry
+    /// - A passenger has an Entry to a country/area without a corresponding Exit
+    /// - A passenger has an Exit from a country/area without a corresponding Entry
+    /// - A passenger has consecutive Entries or Exits without alternation
+    ///
+    /// Important: The Schengen Area is treated as a single border control zone.
+    /// Entry/Exit in any Schengen country is considered as Entry/Exit to the entire Schengen Area.
     /// </summary>
-    private List<FactBorderActivity> CalculateIrregularCrossings(List<FactBorderActivity> activities)
+    private IReadOnlyCollection<FactBorderActivity> CalculateIrregularCrossings(List<FactBorderActivity> activities)
     {
         var irregularities = new List<FactBorderActivity>();
 
-        // Group activities by passenger and country
-        var passengerActivities = activities
-            .Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase) ||
-                       a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(a => new { a.PassengerId, a.CountryId })
-            .ToList();
+        // Filter only Entry and Exit events
+        var entryExitActivities = activities
+            .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase) ||
+                       a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
 
-        foreach (var group in passengerActivities)
+        var passengerGroups = entryExitActivities.GroupBy(a => a.PassengerId);
+
+        foreach (var passengerGroup in passengerGroups)
         {
-            // Order by date to analyze sequence
-            var orderedActivities = group.OrderBy(a => a.Date.Date).ToList();
+            var areaGroups = passengerGroup
+                .GroupBy(a => a.Country.IsSchengenArea ? AreaIdentifiers.SchengenArea : a.Country.CountryCode)
+                .ToArray();
 
-            var entries = orderedActivities.Where(a => a.EventType.EventTypeName.Equals("Entry", StringComparison.OrdinalIgnoreCase)).ToList();
-            var exits = orderedActivities.Where(a => a.EventType.EventTypeName.Equals("Exit", StringComparison.OrdinalIgnoreCase)).ToList();
-
-            // Case 1: More entries than exits - unmatched entries are irregular
-            if (entries.Count > exits.Count)
+            foreach (var areaGroup in areaGroups)
             {
-                var unmatchedEntries = entries.Skip(exits.Count);
-                irregularities.AddRange(unmatchedEntries);
-            }
+                var orderedActivities = areaGroup.OrderBy(a => a.Date.Date).ToArray();
 
-            // Case 2: More exits than entries - unmatched exits are irregular
-            if (exits.Count > entries.Count)
-            {
-                var unmatchedExits = exits.Skip(entries.Count);
-                irregularities.AddRange(unmatchedExits);
-            }
+                var entries = orderedActivities
+                    .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Entry, StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                var exits = orderedActivities
+                    .Where(a => a.EventType.EventTypeName.Equals(EventTypeNames.Exit, StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
 
-            // Case 3: Check for wrong sequence (Exit before Entry)
-            for (int i = 0; i < orderedActivities.Count - 1; i++)
-            {
-                var current = orderedActivities[i];
-                var next = orderedActivities[i + 1];
-
-                // If we have two consecutive exits or two consecutive entries, the second one is irregular
-                if (current.EventType.EventTypeName == next.EventType.EventTypeName)
+                if (entries.Length > exits.Length)
                 {
-                    if (!irregularities.Contains(next))
-                    {
-                        irregularities.Add(next);
-                    }
+                    var unmatchedEntries = entries.Skip(exits.Length);
+                    irregularities.AddRange(unmatchedEntries);
+                }
+
+                if (exits.Length > entries.Length)
+                {
+                    var unmatchedExits = exits.Skip(entries.Length);
+                    irregularities.AddRange(unmatchedExits);
+                }
+
+                for (int i = 0; i < orderedActivities.Length - 1; i++)
+                {
+                    var current = orderedActivities[i];
+                    var next = orderedActivities[i + 1];
+
+                    if (current.EventType.EventTypeName == next.EventType.EventTypeName)
+                        if (!irregularities.Contains(next))
+                            irregularities.Add(next);
                 }
             }
         }
